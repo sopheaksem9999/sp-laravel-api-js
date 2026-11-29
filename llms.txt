@@ -101,7 +101,7 @@ try {
 }
 ```
 
-Error `code` is one of: `unauthenticated`, `forbidden`, `not_found`, `validation`, `tenant_required`, `module_disabled`, `not_configured`, `unencodable_value`, `rate_limited`, `server`, `network`, `timeout`, `unknown`.
+Error `code` is one of: `unauthenticated`, `forbidden`, `not_found`, `validation`, `conflict` (409 / error_code 10016, stale `expected_version`; the stored row is `err.currentRecord`), `tenant_required`, `module_disabled`, `not_configured`, `unencodable_value`, `rate_limited`, `server`, `network`, `timeout`, `unknown`.
 
 Uploads (the form upload is the default; resize and `asTemp` need it):
 

@@ -4,6 +4,7 @@ export type SpErrorCode =
   | 'forbidden'
   | 'not_found'
   | 'validation'
+  | 'conflict'
   | 'tenant_required'
   | 'module_disabled'
   | 'not_configured'
@@ -31,6 +32,7 @@ interface Init {
   module?: string | null;
   errorCode?: number | null;
   fieldErrors?: Record<string, string[]>;
+  currentRecord?: Record<string, unknown> | null;
   requestId?: string | null;
   retryAfter?: number | null;
   body?: unknown;
@@ -46,6 +48,12 @@ export class SpApiError extends Error {
   module: string | null;
   errorCode: number | null;
   fieldErrors: Record<string, string[]>;
+  /**
+   * On a version conflict (HTTP 409, `error_code` 10016) the stored row the server holds now, from
+   * `errors.current_record`, so the caller can merge or reload without a second request. `null` otherwise.
+   * It is the raw row: JSON columns arrive as strings and casts are not applied.
+   */
+  currentRecord: Record<string, unknown> | null;
   requestId: string | null;
   retryAfter: number | null;
   body: unknown;
@@ -69,6 +77,7 @@ export class SpApiError extends Error {
     this.module = init.module ?? null;
     this.errorCode = init.errorCode ?? null;
     this.fieldErrors = init.fieldErrors ?? {};
+    this.currentRecord = init.currentRecord ?? null;
     this.requestId = init.requestId ?? null;
     this.retryAfter = init.retryAfter ?? null;
     this.body = init.body ?? null;
@@ -99,6 +108,7 @@ function codeFromStatus(status: number): SpErrorCode {
   if (status === 401) return 'unauthenticated';
   if (status === 403) return 'forbidden';
   if (status === 404) return 'not_found';
+  if (status === 409) return 'conflict';
   if (status === 422) return 'validation';
   if (status === 429) return 'rate_limited';
   if (status >= 500 && status <= 599) return 'server';
@@ -111,6 +121,7 @@ function codeFromEnvelope(errorCode: unknown): SpErrorCode {
   if (errorCode === 10008) return 'forbidden';
   if (errorCode === 10009) return 'not_found';
   if (errorCode === 10004) return 'validation';
+  if (errorCode === 10016) return 'conflict';
   if (errorCode === 10010) return 'server';
   return 'unknown';
 }
@@ -193,6 +204,7 @@ export function errorFromBody(res: Response, text: string, ctx: ErrorContext = {
     module: ctx.module ?? null,
     errorCode: typeof obj?.error_code === 'number' ? obj.error_code : null,
     fieldErrors,
+    currentRecord: isRecord(obj?.errors) && isRecord(obj.errors.current_record) ? obj.errors.current_record : null,
     requestId,
     retryAfter,
     body,

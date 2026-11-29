@@ -212,3 +212,52 @@ describe('retryAfter sources', () => {
     expect(e.status).toBe(200);
   });
 });
+
+describe('version conflict (409, error_code 10016)', () => {
+  const stored = { id: 1, title: 'mine', version: 2 };
+  const body = {
+    success: false,
+    error_code: 10016,
+    message: 'The tasks record was changed by someone else. Reload it and try again.',
+    errors: { current_record: stored },
+    meta: { request_id: 'req_1' },
+  };
+
+  it('maps a 409 to conflict and keeps the stored record', async () => {
+    const err = await errorFromResponse(json(409, body));
+    expect(err.code).toBe('conflict');
+    expect(err.status).toBe(409);
+    expect(err.errorCode).toBe(10016);
+    expect(err.currentRecord).toEqual(stored);
+    expect(err.requestId).toBe('req_1');
+  });
+
+  it('keeps the stored record out of fieldErrors', async () => {
+    const err = await errorFromResponse(json(409, body));
+    expect(err.fieldErrors).toEqual({});
+  });
+
+  it('maps a 200 envelope with error_code 10016 to conflict', () => {
+    const res = json(200, body);
+    const err = errorFromBody(res, JSON.stringify(body));
+    expect(err.code).toBe('conflict');
+    expect(err.currentRecord).toEqual(stored);
+  });
+
+  it('any 409 is a conflict, with no record when the body has none', async () => {
+    const err = await errorFromResponse(json(409, { message: 'Duplicate entry.' }));
+    expect(err.code).toBe('conflict');
+    expect(err.currentRecord).toBeNull();
+  });
+
+  it('ignores a current_record that is not an object', async () => {
+    for (const bad of ['text', 5, ['a'], null]) {
+      const err = await errorFromResponse(json(409, { message: 'x', errors: { current_record: bad } }));
+      expect(err.currentRecord).toBeNull();
+    }
+  });
+
+  it('other errors have no currentRecord', async () => {
+    expect((await errorFromResponse(json(422, { message: 'x', errors: { name: ['bad'] } }))).currentRecord).toBeNull();
+  });
+});
