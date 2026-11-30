@@ -148,7 +148,7 @@ stop();
 
 - A 2xx response whose JSON body is `{ success: false }` **throws** `SpApiError` (status stays 2xx). Set `treatSuccessFalseAsError: false` to get the body back as data instead.
 - `lastPage()` needs a `sort`; without one it throws `unencodable_value` (the host's default sort depends on the table).
-- `per_page` is always sent on list calls (default 25). `cursor: null` or `''` sends `cursor=0`. A page's `next` is set only when the page is full.
+- `per_page` is sent on list calls (default 25) unless the query has `limit`. For lookups and top-N use `list({ ..., limit: N })`: it sends `limit=N`, no `per_page`, so the host runs no COUNT. `limit` + `perPage` or `page` throws `unencodable_value`; `limit` + `cursor` is allowed. Use `perPage` / `page` / `cursor` for UI pagination. `cursor: null` or `''` sends `cursor=0`. A page's `next` is set only when the page is full.
 - Retries are off by default and, when on, apply to GET and HEAD only unless a call passes `retry: true`.
 - Ids and names that go into a URL path are guarded: an empty, `.` or `..` value throws `unencodable_value` and sends nothing.
 - A 404 is `module_disabled` only on calls with no lookup target; elsewhere it is `not_found`.

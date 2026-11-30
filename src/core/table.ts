@@ -85,11 +85,12 @@ export function makeTable<T, W = T>(
   // With neither `cursor` nor `page` nothing is sent for either; `next` is meta.next_cursor on a full page.
   const list = async (q: Query = {}, o?: CallOptions): Promise<Page<T>> => {
     const params = serialize(q);
-    const perPage = Number(params.get('per_page'));
+    const perPage = Number(params.get('limit') ?? params.get('per_page'));
     const r = await request<T[]>({ method: 'GET', path: base, query: params, ...callOpts(o) });
     return buildPage(r.data, r.meta, {
       perPage: Number.isFinite(perPage) && perPage > 0 ? perPage : Number.POSITIVE_INFINITY,
-      offsetMode: q.page !== undefined && q.cursor === undefined,
+      // A limit read without a cursor is not a page: no `next`.
+      offsetMode: (q.page !== undefined || q.limit !== undefined) && q.cursor === undefined,
       wantTotal: params.get('total') === 'true',
     });
   };

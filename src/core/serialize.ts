@@ -298,6 +298,16 @@ export function serializeQuery(q: Query, opts: SerializeOptions): URLSearchParam
   }
   if (q.cursorColumn !== undefined) p.set('cursor_column', checkColumn(q.cursorColumn, '"cursorColumn"'));
 
+  if (q.limit !== undefined) {
+    // Limit mode: plain LIMIT n on the host, no COUNT. Never mixed with per_page or page (the host rejects the mix).
+    if (typeof q.limit !== 'number' || !Number.isInteger(q.limit) || q.limit < 1) throw unencodable('"limit" must be a positive integer');
+    if (q.perPage !== undefined) throw unencodable('"limit" and "perPage" cannot be combined: use limit for lookups, perPage for pages');
+    if (q.page !== undefined) throw unencodable('"limit" and "page" cannot be combined: limit is not pagination (use cursor to continue)');
+    p.set('limit', String(q.limit));
+    if (q.total !== undefined) p.set('total', String(q.total));
+    return p;
+  }
+
   p.set('per_page', String(q.perPage ?? opts.defaults?.perPage ?? FALLBACK_PER_PAGE));
 
   const total = q.total ?? opts.defaults?.total;
@@ -306,7 +316,7 @@ export function serializeQuery(q: Query, opts: SerializeOptions): URLSearchParam
   return p;
 }
 
-const PAGING_KEYS = ['page', 'cursor', 'direction', 'cursorColumn', 'perPage', 'total'] as const;
+const PAGING_KEYS = ['page', 'cursor', 'direction', 'cursorColumn', 'perPage', 'limit', 'total'] as const;
 
 /**
  * Like `serializeQuery` without paging: only `select`, `where`, `or`, `search`, `aggregate`, `groupBy`, `distinct`,

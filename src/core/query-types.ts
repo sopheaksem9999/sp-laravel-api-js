@@ -99,6 +99,12 @@ export interface Query {
   cursorColumn?: string;
   page?: number;
   perPage?: number;
+  /**
+   * Plain `LIMIT n` for lookups, top-N and previews: sends `limit=n` and no `per_page`, so the host runs no `COUNT(*)`.
+   * A positive integer. Cannot be combined with `perPage` or `page` (`unencodable_value`); `cursor` is allowed.
+   * `total` stays off unless you pass `total: true`. Use `perPage` / `page` / `cursor` for UI pagination.
+   */
+  limit?: number;
   total?: boolean;
   distinct?: boolean;
   trashed?: 'with' | 'only';
@@ -114,7 +120,7 @@ export interface SerializeOptions {
 }
 
 /** A `Query` without paging: what `serializeFilters` accepts. */
-export type FilterQuery = Omit<Query, 'page' | 'cursor' | 'direction' | 'cursorColumn' | 'perPage' | 'total'>;
+export type FilterQuery = Omit<Query, 'page' | 'cursor' | 'direction' | 'cursorColumn' | 'perPage' | 'limit' | 'total'>;
 
 /** `SerializeOptions` without `defaults` (they only hold paging defaults). */
 export type FilterSerializeOptions = Omit<SerializeOptions, 'defaults'>;

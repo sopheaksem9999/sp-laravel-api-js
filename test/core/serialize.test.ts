@@ -11,6 +11,48 @@ describe('serializeQuery', () => {
     expect(serializeQuery({ perPage: 10 }, { quoting: true, defaults: { perPage: 50 } }).get('per_page')).toBe('10');
   });
 
+  describe('limit', () => {
+    const code = (query: unknown): unknown => {
+      try {
+        q(query as Query);
+      } catch (e) {
+        return (e as SpApiError).code;
+      }
+      return undefined;
+    };
+
+    it('sends limit and no per_page', () => {
+      const p = q({ limit: 10 });
+      expect(p.get('limit')).toBe('10');
+      expect(p.has('per_page')).toBe(false);
+      expect(p.has('total')).toBe(false);
+    });
+
+    it('ignores defaults.perPage and defaults.total', () => {
+      const p = serializeQuery({ limit: 5 }, { quoting: true, defaults: { perPage: 50, total: true } });
+      expect(p.get('limit')).toBe('5');
+      expect(p.has('per_page')).toBe(false);
+      expect(p.has('total')).toBe(false);
+    });
+
+    it('allows limit with cursor, and total only when asked', () => {
+      const p = q({ limit: 10, cursor: 'abc', total: true });
+      expect(p.get('limit')).toBe('10');
+      expect(p.get('cursor')).toBe('abc');
+      expect(p.get('total')).toBe('true');
+      expect(p.has('per_page')).toBe(false);
+    });
+
+    it('throws unencodable_value when mixed with perPage or page', () => {
+      expect(code({ limit: 10, perPage: 10 })).toBe('unencodable_value');
+      expect(code({ limit: 10, page: 2 })).toBe('unencodable_value');
+    });
+
+    it('throws unencodable_value for a limit that is not a positive integer', () => {
+      for (const bad of [0, -1, 1.5, Number.NaN, '5']) expect(code({ limit: bad })).toBe('unencodable_value');
+    });
+  });
+
   it('handles cursor mode', () => {
     expect(q({ cursor: null }).get('cursor')).toBe('0');
     expect(q({ cursor: '' }).get('cursor')).toBe('0');

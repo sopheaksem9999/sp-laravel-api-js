@@ -36,6 +36,30 @@ describe('table.list', () => {
     expect(qs(calls[0])).toBe('cursor=0&per_page=50');
   });
 
+  it('limit sends limit and no per_page or COUNT-forcing params', async () => {
+    const { calls, table } = setup([{ data: rows(3), meta: { next_cursor: 'x' } }]);
+    const p = await table.list({ limit: 3 });
+    expect(qs(calls[0])).toBe('limit=3');
+    expect(p.next).toBeNull();
+    expect(p.total).toBeNull();
+  });
+
+  it('limit with a cursor derives next on a full page only', async () => {
+    const full = setup([{ data: rows(2), meta: { next_cursor: 'c2' } }]);
+    const p = await full.table.list({ limit: 2, cursor: 'c1' });
+    expect(qs(full.calls[0])).toBe('cursor=c1&limit=2');
+    expect(p.next).toBe('c2');
+    const short = setup([{ data: rows(1), meta: { next_cursor: 'c2' } }]);
+    expect((await short.table.list({ limit: 2, cursor: 'c1' })).next).toBeNull();
+  });
+
+  it('limit with total: true sends total=true and returns it', async () => {
+    const { calls, table } = setup([{ data: rows(2), meta: { total: 40 } }]);
+    const p = await table.list({ limit: 2, total: true });
+    expect(qs(calls[0])).toBe('limit=2&total=true');
+    expect(p.total).toBe(40);
+  });
+
   it('next is meta.next_cursor only when the page is full', async () => {
     const full = setup([{ data: rows(2), meta: { next_cursor: 'c2', prev_cursor: 'c0' } }]);
     const p = await full.table.list({ perPage: 2, cursor: null });
