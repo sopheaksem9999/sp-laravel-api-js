@@ -8,7 +8,7 @@ export type { Api, NoTables, TableTypes, TablesMap } from './core/create-api';
 export type { FnOptions } from './core/fn';
 export type { Keys } from './core/keys';
 
-export { SpApiError, errorFromResponse, isSpApiError, transportError } from './core/errors';
+export { SpApiError, errorFromResponse, isConflict, isSpApiError, transportError } from './core/errors';
 export type { ErrorContext, SpErrorCode } from './core/errors';
 export type { LogEntry, LogMode, LogOption, RequestLogger } from './core/log-types';
 export { serializeFilters, serializeQuery } from './core/serialize';
@@ -33,4 +33,4 @@ export type { ApiAuth, ApiConfig, ApiResult, RequestOptions, RetryConfig } from 
 export { buildPage, createCursorPagination } from './core/page';
 export type { CursorPagination, CursorPaginationOptions } from './core/page';
 export { makeTable } from './core/table';
-export type { CallOptions, Page, RestoreResult, Table, TableCore } from './core/table';
+export type { CallOptions, Page, RestoreResult, Table, TableCore, UpdateOptions } from './core/table';

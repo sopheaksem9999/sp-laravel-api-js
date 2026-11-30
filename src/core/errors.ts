@@ -100,6 +100,11 @@ export function isSpApiError(e: unknown): e is SpApiError {
   return e instanceof SpApiError;
 }
 
+/** True for the version-conflict error (HTTP 409): `e.currentRecord` holds the stored row. */
+export function isConflict(e: unknown): e is SpApiError {
+  return e instanceof SpApiError && e.code === 'conflict';
+}
+
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }

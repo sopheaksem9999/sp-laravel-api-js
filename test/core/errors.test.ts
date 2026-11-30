@@ -261,3 +261,13 @@ describe('version conflict (409, error_code 10016)', () => {
     expect((await errorFromResponse(json(422, { message: 'x', errors: { name: ['bad'] } }))).currentRecord).toBeNull();
   });
 });
+
+describe('isConflict', () => {
+  it('is true only for a conflict error', async () => {
+    const { isConflict, SpApiError } = await import('../../src/core/errors');
+    expect(isConflict(new SpApiError({ status: 409, code: 'conflict', message: 'stale' }))).toBe(true);
+    expect(isConflict(new SpApiError({ status: 404, code: 'not_found', message: 'gone' }))).toBe(false);
+    expect(isConflict(new Error('409'))).toBe(false);
+    expect(isConflict(null)).toBe(false);
+  });
+});

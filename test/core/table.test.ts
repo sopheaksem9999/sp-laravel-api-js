@@ -247,3 +247,37 @@ describe('table hardening', () => {
     expect(p.next).toBe('n');
   });
 });
+
+describe('update with expectedVersion', () => {
+  it('sends expected_version in the body of update and patch, next to the fields', async () => {
+    const { calls, table } = setup([{ data: { id: 7 } }]);
+    await table.update(7, { id: 7 }, { expectedVersion: 3 });
+    await table.patch(7, { id: 7 }, { expectedVersion: '4' });
+    expect(calls[0]).toMatchObject({ method: 'PUT', path: 'invoices/7', body: { id: 7, expected_version: 3 } });
+    expect(calls[1]).toMatchObject({ method: 'PATCH', path: 'invoices/7', body: { id: 7, expected_version: '4' } });
+  });
+
+  it('leaves the body untouched without it, and does not mutate the caller object', async () => {
+    const { calls, table } = setup([{ data: { id: 7 } }]);
+    const body = { id: 7 };
+    await table.update(7, body);
+    await table.update(7, body, { expectedVersion: 1 });
+    expect(calls[0]?.body).toBe(body);
+    expect(body).toEqual({ id: 7 });
+  });
+
+  it('still passes transport options through (and never sends them as a field)', async () => {
+    const { calls, table } = setup([{ data: { id: 7 } }]);
+    const signal = new AbortController().signal;
+    await table.update(7, { id: 7 }, { expectedVersion: 1, signal, timeoutMs: 500 });
+    expect(calls[0]?.signal).toBe(signal);
+    expect(calls[0]?.timeoutMs).toBe(500);
+    expect(calls[0]?.body).toEqual({ id: 7, expected_version: 1 });
+  });
+
+  it('a version 0 is sent, not dropped as falsy', async () => {
+    const { calls, table } = setup([{ data: { id: 7 } }]);
+    await table.update(7, { id: 7 }, { expectedVersion: 0 });
+    expect(calls[0]?.body).toEqual({ id: 7, expected_version: 0 });
+  });
+});

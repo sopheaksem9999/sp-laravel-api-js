@@ -21,6 +21,13 @@ export interface CallOptions {
   log?: LogOption;
 }
 
+/**
+ * Options of `update` and `patch`. `expectedVersion` is the version you read (the table's `versionColumn`): the
+ * server refuses the write with a `conflict` error (`currentRecord` carries the stored row) when someone changed
+ * the row since. Needs a table with `versionColumn` on the backend; it is sent as `expected_version`.
+ */
+export type UpdateOptions = { expectedVersion?: number | string } & CallOptions;
+
 type Id = string | number;
 
 /**
@@ -34,8 +41,8 @@ export interface Table<T, W = T> {
   list(q?: Query, o?: CallOptions): Promise<Page<T>>;
   get(id: Id, o?: { select?: SelectItem[] } & CallOptions): Promise<T>;
   create(body: Partial<W>, o?: CallOptions): Promise<T>;
-  update(id: Id, body: Partial<W>, o?: CallOptions): Promise<T>;
-  patch(id: Id, body: Partial<W>, o?: CallOptions): Promise<T>;
+  update(id: Id, body: Partial<W>, o?: UpdateOptions): Promise<T>;
+  patch(id: Id, body: Partial<W>, o?: UpdateOptions): Promise<T>;
   remove(id: Id, o?: { force?: boolean } & CallOptions): Promise<{ deleted: boolean }>;
   /** Resolves the backend's own count (`{ restored: 1 }`), not the row; call `get(id)` afterwards to read it. */
   restore(id: Id, o?: CallOptions): Promise<RestoreResult>;
@@ -96,8 +103,11 @@ export function makeTable<T, W = T>(
 
   const write =
     (method: 'PUT' | 'PATCH') =>
-    async (id: Id, body: Partial<W>, o?: CallOptions): Promise<T> =>
-      (await request<T>({ method, path: `${base}/${seg(id)}`, body, ...callOpts(o) })).data;
+    async (id: Id, body: Partial<W>, o?: UpdateOptions): Promise<T> => {
+      const expected = o?.expectedVersion;
+      const sent = expected === undefined ? body : { ...body, expected_version: expected };
+      return (await request<T>({ method, path: `${base}/${seg(id)}`, body: sent, ...callOpts(o) })).data;
+    };
 
   return {
     name,

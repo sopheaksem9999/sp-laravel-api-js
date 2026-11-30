@@ -314,6 +314,33 @@ console.log(lenient.config.treatSuccessFalseAsError);
 
 Fields: `status` (0 when there is no response), `code`, `message`, `fieldErrors`, `currentRecord` (the stored row of a version conflict, else `null`), `errorCode` (the backend's `error_code` when enveloped), `module`, `requestId`, `retryAfter` (seconds), `body`, `response`, `cause` (the original error of a `network` / `timeout` failure), and the getters `isTransport` (status 0 with code `network` or `timeout`; not another local error such as `unencodable_value`) and `isHttp` (`status > 0`).
 
+**Lost-update protection.** On a table with a `versionColumn`, pass the version you read as `expectedVersion`; a stale one throws a `conflict` error carrying the stored row, and `isConflict(e)` narrows it:
+
+```ts
+// typecheck
+import { isConflict } from '@sokpheak/sp-laravel-api';
+import type { Table } from '@sokpheak/sp-laravel-api';
+
+interface Task {
+  id: number;
+  title: string;
+  version: number;
+}
+declare const tasks: Table<Task>;
+
+const task = await tasks.get(1);
+try {
+  await tasks.update(task.id, { title: 'New title' }, { expectedVersion: task.version });
+} catch (e) {
+  if (isConflict(e)) {
+    // someone else saved first: e.currentRecord is their row; merge, then retry with its version
+    await tasks.update(task.id, { title: 'New title' }, { expectedVersion: Number(e.currentRecord?.version) });
+  } else throw e;
+}
+```
+
+`update` and `patch` both take it; it is sent as `expected_version` in the body.
+
 - **Transport messages are fixed** (`Network request failed`, `Request timed out`) because the underlying error text may carry a URL or a token; read `err.cause` if you need it. A caller abort is not an `SpApiError`: it rejects with the signal's reason.
 - **`retryAfter`** is the first of: the `Retry-After` header (any status; numeric seconds, `0` or more), the body's `retry_after`, then `errors.retry_after_seconds` (first element or a bare number or numeric string; must be above 0). Anything else gives `null`. `fieldErrors.retry_after_seconds` keeps the value as a string array.
 - **A 2xx response with a JSON object body `{ success: false }` is an error** (`treatSuccessFalseAsError`, default `true`), because the backend can answer an application failure with HTTP 200. It is thrown with `status` 200 (the real HTTP status, 2xx), `message` and `errorCode` from the body, and `code` from the envelope `error_code`: `10002` `unauthenticated`, `10008` `forbidden`, `10009` `not_found`, `10004` `validation` (`tenant_required` when the tenant header is the failing field), `10016` `conflict`, `10010` `server`, anything else `unknown`. Arrays, strings and `null` bodies, 3xx responses and `responseType` `'text'`, `'blob'` and `'arrayBuffer'` calls are not checked. `disabledOn404` modules still map only a real 404 to `module_disabled`; a 200 with `10009` is `not_found`.
