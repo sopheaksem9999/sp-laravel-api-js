@@ -39,6 +39,7 @@ console.log(page.data.length, page.next);
 |---|---|---|
 | Create, read, update, delete rows | `api.table<T>(name)`: `list`, `get`, `create`, `update`, `patch`, `remove`, `restore`, `upsert`, `iterate`, `aggregate`, `cursorPagination` | `@sokpheak/sp-laravel-api` |
 | Filters, sorting, selects | the `Query` object; `serializeQuery`; `serializeFilters` (filters without paging) | `@sokpheak/sp-laravel-api` |
+| Update only the fields that changed | `changedFields(original, current)`, then `table.patch(id, body)` | `@sokpheak/sp-laravel-api` |
 | A custom host route | `api.rpc(path, opts)` and `api.fn(table, name, opts)` | `@sokpheak/sp-laravel-api` |
 | Errors | `SpApiError`, `isSpApiError` | `@sokpheak/sp-laravel-api` |
 | Many rows in one call | `bulk(table)`: `create`, `update`, `delete`, `upsert`, `mixed` | `@sokpheak/sp-laravel-api/bulk` |

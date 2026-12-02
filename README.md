@@ -179,6 +179,32 @@ console.log(filters.get('name')); // like."Smith, John (Jr)"
 console.log(filters.has('per_page')); // false
 ```
 
+## Update only what changed
+
+`table.patch(id, body)` and `table.update(id, body)` accept a partial body, and the Laravel package validates an update with `sometimes` on each column of a plain table, so fields you leave out are kept. `changedFields(original, current)` builds that body: the top-level fields of `current` whose value differs from `original`.
+
+```ts
+// typecheck
+import { changedFields, createApi } from '@sokpheak/sp-laravel-api';
+
+const api = createApi({
+  baseUrl: 'https://api.example.com/api/v2',
+  auth: { getHeaders: async () => ({ Authorization: 'Bearer eyJ...' }) },
+});
+
+const loaded = { name: 'Goods', description: 'Stock', items: [{ id: 1, qty: 1 }] };
+const edited = { ...loaded, description: 'Stock items' };
+
+const body = changedFields(loaded, edited);
+console.log(body); // { description: 'Stock items' }
+if (Object.keys(body).length > 0) await api.table('categories').patch(7, body);
+```
+
+- Values compare by value. A list or nested object is compared whole and sent whole when anything inside it changed; it is never a partial list.
+- A cleared field (`''` or `null`) is a change. `0`, `false` and `''` are different values. A field only `original` has is not sent, and `undefined` counts as missing.
+- The result is `{}` when nothing changed, so skip the request.
+- Build both objects with the same serializer (a number loaded as `"6.5"` and sent as `6.5` is a different value), and use it for plain table routes only: a route with its own validation, or one that needs the whole document (line items, a `version`), may need the full body.
+
 ## Cursor pagination
 
 ```ts

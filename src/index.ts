@@ -12,6 +12,7 @@ export { SpApiError, errorFromResponse, isConflict, isSpApiError, transportError
 export type { ErrorContext, SpErrorCode } from './core/errors';
 export type { LogEntry, LogMode, LogOption, RequestLogger } from './core/log-types';
 export { serializeFilters, serializeQuery } from './core/serialize';
+export { changedFields } from './core/changed-fields';
 export type {
   AggregateRow,
   AggregateSpec,
